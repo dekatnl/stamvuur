@@ -175,7 +175,7 @@ const btn=(s,f,g='')=>'<button class="'+g+'" onclick="'+f+'">'+s+'</button>'
 function closePanel(){panel.innerHTML='';hud()}
 function show(s){panel.innerHTML='<article>'+s+'</article>'}
 function menu(){save();show('<small>STAMVUUR • '+floor(t/60)+' MIN</small><h1>'+(ended||'De vallei')+'</h1>'+F.map((f,i)=>'<p style="color:'+colors[i]+'">'+names[i]+' · '+(f.alive?army(i).length+' strijders':'verslagen')+'</p>').join('')+(ended?'':btn('Verder','closePanel()','gold'))+btn('Speluitleg','help()')+btn('Nieuw spel','if(confirm(\'Huidig spel vervangen?\'))fresh()'))}
-function help(){show('<h1>Speluitleg</h1><p>Jij bent blauw. Vernietig de vijf andere stamhuizen en bescherm je eigen stamhuis.</p><p>Je krijgt vanzelf voedsel (V), hout (H) en steen (S). Bouw productiegebouwen binnen 250 stappen van je dorp om sneller te verzamelen. Bomen en rotsen zijn decor. Een hut geeft extra ruimte tot maximaal 48.</p><p>Tik op een kazerne of schietbaan en kies een soldaat. Training duurt 5 seconden. Tik op een soldaat of kies Leger. Tik daarna op de grond of een vijand om aan te vallen. Onderweg vechten ze automatisch.</p><p>Sleep de kaart of tik op de minikaart. ⌂ brengt je thuis. Je spel wordt lokaal opgeslagen.</p>'+btn('Begrepen','closePanel()','gold'))}
+function help(){show('<h1>Speluitleg</h1><p>Jij bent blauw. Vernietig de vijf andere stamhuizen en bescherm je eigen stamhuis.</p><p>Je krijgt vanzelf voedsel (V), hout (H) en steen (S). Bouw productiegebouwen binnen 250 stappen van je dorp om sneller te verzamelen. Bomen en rotsen zijn decor. Een hut geeft extra ruimte tot maximaal 48.</p><p>Tik op een kazerne of schietbaan en kies een soldaat. Training duurt 5 seconden. Tik op een soldaat of kies Leger. Tik daarna op de grond of een vijand om aan te vallen. Onderweg vechten ze automatisch.</p><p>Spreid twee vingers om in te zoomen en knijp ze samen om uit te zoomen. Sleep de kaart met één vinger of tik op de minikaart. ⌂ brengt je thuis. Je spel wordt lokaal opgeslagen.</p>'+btn('Begrepen','closePanel()','gold'))}
 function build(){show('<h1>Bouwen</h1>'+D.slice(1,8).map(([n,,,,,,,,s],j)=>btn(n+' · '+price(j+1)+'<small>'+s+'</small>','mode='+(j+1)+';sel=[];closePanel()')).join('')+btn('Terug','closePanel()'))}
 function selectArmy(k=0){mode=0;sel=army(0).filter(a=>!k||a.k===k);if(!sel.length)note('Train eerst soldaten');hud()}
 function hud(){
@@ -197,11 +197,43 @@ if(sel.length&&!sel[0].i&&sel[0].k>=8){sel.forEach((a,j)=>{let r=10*Math.sqrt(j)
 else sel=target?[target]:[]}
 hud()}
 function zoom(f){z=clamp(z*f,.45,2.4)}
-let drag
-field.onpointerdown=e=>{field.setPointerCapture(e.pointerId);drag=[e.clientX,e.clientY,X,Y]}
-field.onpointermove=e=>{if(!drag)return;let [x,y,u,v]=drag;X=clamp(u+(x-e.clientX)/z,0,3000);Y=clamp(v+(y-e.clientY)/z,0,2100)}
-field.onpointerup=e=>{if(drag&&hypot(e.clientX-drag[0],e.clientY-drag[1])<7)tap(e.clientX,e.clientY);drag=null}
-field.onpointercancel=()=>drag=null
+const fingers=new Map()
+let gesture,canTap=false
+function anchor(){
+ const [a,b]=fingers.values()
+ if(!a)return null
+ return b?{x:(a.x+b.x)/2,y:(a.y+b.y)/2,d:max(1,dist(a,b))}:{...a,d:1}
+}
+function startGesture(){
+ const p=anchor()
+ gesture=p&&{...p,z,wx:X+(p.x-W/2)/z,wy:Y+(p.y-H/2)/z}
+}
+field.onpointerdown=e=>{
+ if(e.button!==0)return
+ field.setPointerCapture(e.pointerId)
+ fingers.set(e.pointerId,{x:e.clientX,y:e.clientY})
+ canTap=fingers.size===1
+ startGesture()
+}
+field.onpointermove=e=>{
+ if(!fingers.has(e.pointerId))return
+ fingers.set(e.pointerId,{x:e.clientX,y:e.clientY})
+ const p=anchor()
+ if(canTap&&dist(p,gesture)<7)return
+ canTap=false
+ z=clamp(gesture.z*p.d/gesture.d,.45,2.4)
+ X=clamp(gesture.wx-(p.x-W/2)/z,0,3000)
+ Y=clamp(gesture.wy-(p.y-H/2)/z,0,2100)
+}
+function release(e){
+ if(!fingers.delete(e.pointerId))return
+ const click=canTap&&e.type==='pointerup'&&hypot(e.clientX-gesture.x,e.clientY-gesture.y)<7
+ canTap=false
+ startGesture()
+ if(click)tap(e.clientX,e.clientY)
+}
+field.onpointerup=field.onpointercancel=field.onlostpointercapture=release
+field.addEventListener('gesturestart',e=>e.preventDefault(),{passive:false})
 map.onclick=e=>{X=e.offsetX/map.clientWidth*3000;Y=e.offsetY/map.clientHeight*2100}
 let old
 try{old=JSON.parse(localStorage.stamvuur1)}catch{}
