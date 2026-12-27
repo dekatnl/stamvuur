@@ -8,60 +8,6 @@ function hash(x,y,n=0){let a=Math.imul(x+137*n,374761393)^Math.imul(y,668265263)
 function poly(c,fill,...p){c.fillStyle=fill;c.beginPath();for(let i=0;i<p.length;i+=2)c.lineTo(p[i],p[i+1]);c.closePath();c.fill()}
 function dot(c,x,y,w,h,fill){c.fillStyle=fill;c.beginPath();c.ellipse(x,y,w,h,0,0,TAU);c.fill()}
 function line(c,col,width,...p){c.strokeStyle=col;c.lineWidth=width;c.beginPath();for(let i=0;i<p.length;i+=2)c.lineTo(p[i],p[i+1]);c.stroke()}
-function makeSprites(){
- for(let kind of ['pine','oak','rock'])for(let i=0;i<6;i++){
- let el=document.createElement('canvas');el.width=160;el.height=208;let c=el.getContext('2d');c.translate(80,176);c.scale(2,2)
- let rand=j=>hash(i,j,731)
- if(kind==='rock'){
- for(let j=0;j<3;j++){
- let x=j===0?0:j===1?-12:12,y=j?4:0,w=j?8:17,h=(j?7:13)+rand(j)*(j?10:17)
- poly(c,'#5b6b68',x-w,y,x-w*.6,y-h*.78,x+1,y-h,x+w,y-h*.48,x+w,y,x,y+5)
- poly(c,'#85918c',x-w,y,x-w*.6,y-h*.78,x+2,y-h*.45,x,y+4)
- poly(c,'#c6c7ad',x-w*.6,y-h*.78,x+1,y-h,x+w,y-h*.48,x+2,y-h*.45)
- poly(c,'#a5aca0',x-w,y,x-w*.6,y-h*.78,x-4,y-h*.25)
- }
- }else if(kind==='pine'){
- for(let j=0;j<2;j++){
- let x=j?9:-6,y=j?4:-2,h=(j?23:34)+rand(j)*20,w=h*.26
- c.fillStyle='#59442a';c.fillRect(x-2,y-h*.55,4,h*.58)
- for(let m=0;m<4;m++){
- let a=w*(1-m*.16),b=y-h*(.12+m*.17),v=b-h*.39
- poly(c,['#174e3c','#166047','#267650','#399159'][m],x-a,b,x,v,x+a,b,x+a*.4,b+1,x+1,b+4,x-a*.6,b+1)
- poly(c,'#102e3955',x,v,x+a,b,x+1,b+4)
- poly(c,'#b3d75977',x-a,b,x,v,x-2,b-2,x-a*.5,b+1)
- }
- }
- }else{
- c.fillStyle='#67462c';c.fillRect(-2,-24,5,25)
- for(let j=0;j<12;j++){let x=sin(j*3.4)*12,y=-19-rand(j)*17,r=7+rand(14+j)*5;dot(c,x,y,r,r,'#326846');dot(c,x-1,y-3,r*.94,r*.85,i%2?'#639f44':'#7eaa46');dot(c,x-3,y-6,r*.67,r*.5,'#b5cb58')}
- }
- sprites.push(el)
- }
-}
-function structure(c,k,b){
- dot(c,4,3,23,9,'#29282250')
- if(k==='hut'){
- dot(c,0,1,20,9,'#593e2c')
- poly(c,['#c38c4b','#b86a41','#d6ab67'][floor(b*3)%3],-20,1,-2,-29,19,1,11,7,-5,9)
- poly(c,'#905631',-2,-29,19,1,11,7,5,5)
- poly(c,'#f1cc7d',-20,1,-2,-29,-10,5)
- for(let x of [-19,-10,10,19])line(c,'#684329',1.2,x,x===10?7:2,-x*.18-2,-34)
- for(let j=0;j<3;j++){let v=1-j*.19,y=-4-j*6;line(c,'#734026',1.2,-16*v,y,-8*v,y+3,8*v,y+4,16*v,y)}
- poly(c,'#482b21',-8,8,0,-12,6,8);line(c,'#ffd77f',1.6,-9,8,0,-13,7,8)
- line(c,'#b44b2e',2.2,-5,-26,2,-26)
- dot(c,-13,8,3.8,2,'#766853');dot(c,12,7,3,2,'#877453')
- }else{
- for(let x of [-16,0,16])line(c,'#5a3724',3,x,-14,x,5)
- for(let y=-10;y<4;y+=3)line(c,'#b77a43',2.5,-17,y,0,y+6,17,y)
- poly(c,'#efca75',-24,-13,-10,-29,9,-21,0,-5)
- poly(c,'#99602c',0,-5,9,-21,24,-14,18,-11)
- for(let j=0;j<11;j++)line(c,j%2?'#ab7835':'#ffd783',1,-10+j*1.8,-29+j*.76,-24+j*2.35,-12+j*.8)
- line(c,'#5d4127',2.3,-11,-29,10,-21,24,-14)
- for(let j=0;j<3;j++){dot(c,5+j*5,6-j*2,4,5,'#c16b38');dot(c,5+j*5,2-j*2,3,1.3,'#602e21')}
- }
-}
-
-makeSprites()
 const c=field.getContext('2d'),m=map.getContext('2d'),names=['Valoria','Sylvara','Ironheim','Bloodfang','Nocteria','Frostgard','Solaria','Drakmor'],colors=['#38caff','#7bde64','#ffa452','#ff5343','#ce88ff','#90f4ee','#ffdc41','#fb80bd'],places=[[408,1040],[2590,1040],[430,335],[2560,1760],[450,1760],[2550,335],[1110,630],[1930,1460]]
 let bases=places
 // naam, voedsel, hout, steen, leven, aanval, bereik, snelheid, uitleg
@@ -151,7 +97,7 @@ function market(){
 }
 function trade(j,k){let r=F[0].r;if(r[j]>=60){r[j]-=60;r[k]+=40;market()}else panel.querySelector('p').innerText='Te weinig '+materials[j].toLowerCase()}
 function titleScreen(){
- show('<div class="crest">♛</div><small>DE GRENSLANDEN</small><h1 class="logo">Crownfall</h1><b>Versie 0.5</b><p>Verken het onbekende. Bouw je dorp.<br>Verdedig de kroon van Valoria.</p>'+(t&&!ended?btn('Verder spelen · '+floor(t/60)+' min','closePanel()','gold'):'')+btn('Nieuw spel','lobby(count)',t&&!ended?'':'gold')+btn('Veldgids','help()')+'<p><small>1–7 tegenstanders　◆　Offline</small></p>')
+ show('<div class="crest">♛</div><small>DE GRENSLANDEN</small><h1 class="logo">Crownfall</h1><b>Versie 0.5.1 · HD Pixel</b><p>Verken het onbekende. Bouw je dorp.<br>Verdedig de kroon van Valoria.</p>'+(t&&!ended?btn('Verder spelen · '+floor(t/60)+' min','closePanel()','gold'):'')+btn('Nieuw spel','lobby(count)',t&&!ended?'':'gold')+btn('Veldgids','help()')+'<p><small>1–7 tegenstanders　◆　Offline</small></p>')
 }
 
 let nodes=[],count=3,box,hold,lastTap,marker
@@ -259,65 +205,191 @@ if(!F[0].alive||F.filter(f=>f.alive).length===1){ended=F[0].alive?'Overwinning':
 }
 function closestBridge(v){return bridges.reduce((b,y)=>Math.abs(y-v)<Math.abs(b-v)?y:b)}
 const land=document.createElement('canvas');land.width=3000;land.height=2100
-let g=land.getContext('2d');g.fillStyle='#98b85d';g.fillRect(0,0,3000,2100)
-for(let j=0;j<18000;j++){let x=hash(j,1)*3000,y=hash(j,2)*2100,r=j<3000?20+hash(j,3)*95:2;dot(g,x,y,r,r*.49,j%2?'#37663415':'#ffe77c25')}
-for(let [x,y] of bases){for(let j=0;j<50;j++)dot(g,x+hash(j,8)*210-105,y+hash(j,9)*125-62,55,26,'#d7b67139')}
+let g=land.getContext('2d');g.fillStyle='#88a852';g.fillRect(0,0,3000,2100)
+function meadow(x,y,h){let u=floor(x/h),v=floor(y/h),a=x/h-u,b=y/h-v;return (hash(u,v,h)*(1-a)+hash(u+1,v,h)*a)*(1-b)+(hash(u,v+1,h)*(1-a)+hash(u+1,v+1,h)*a)*b}
+for(let y=0;y<2100;y+=5)for(let x=0;x<3000;x+=5){
+let f=meadow(x,y,94)*.56+meadow(x,y,34)*.27+meadow(x,y,13)*.11+hash(x,y)*.06
+g.fillStyle=['#365949','#457151','#56854d','#70954c','#81a44e','#95b052','#b1bf61','#c8c96c'][clamp(floor(f*10)-1,0,7)];g.fillRect(x,y,5,5)}
+for(let [x,y] of bases){for(let j=0;j<180;j++){let u=hash(j,8)*260-130,v=hash(j,9)*200-100;if(Math.hypot(u,v*1.3)<125)dot(g,x+u,y+v,30,18,'#d7ad6368')}}
+for(let j=0;j<68000;j++){
+let x=round(hash(j,501)*1500)*2,y=round(hash(j,502)*1050)*2,d=places.some(([u,v])=>hypot(x-u,(y-v)*1.45)<125)
+g.fillStyle=d?'#71463439':'#24452c44';g.fillRect(x,y,6,2)
+g.fillStyle=d?'#ffd18077':j%4?'#bace5f':'#587f40';g.fillRect(x+2,y-2,2,3)
+if(j%6===0&&!d){g.fillRect(x+4,y-4,2,4);g.fillRect(x-2,y-3,2,3)}
+if(j%27===0&&!d){g.fillStyle=['#fff1c8','#fcb839','#e598b0','#ceadff'][j%4];g.fillRect(x,y-5,3,3);g.fillRect(x+5,y-3,2,2)}
+}
 for(let y=0;y<2100;y+=6){
 let l=47+sin(y/59)*4,r=48+cos(y/44)*4
-for(let [pad,col] of [[15,'#788f46'],[9,'#d7c48a'],[5,'#8dc6ad'],[0,'#479ba1'],[-9,'#307e91']]){
+for(let [pad,col] of [[15,'#788f46'],[9,'#d7c48a'],[5,'#8dc6ad'],[0,'#479ba1'],[-9,'#216078']]){
  g.fillStyle=col;g.fillRect(1500-l-pad,y,l+r+pad*2,7)}
 line(g,'#b1f1dc66',1,1462+hash(y,3)*65,y,1464+hash(y,3)*65,y+5)}
 for(let y of bridges){
 for(let x=1430;x<1570;x+=7){g.fillStyle=x%2?'#b27b48':'#cc9857';g.fillRect(x,y-24,6,48)}
 for(let v of [y-24,y+24]){line(g,'#573826',5,1428,v,1572,v);for(let x=1430;x<=1570;x+=28)dot(g,x,v,4,4,'#ecd290')}}
 for(let j=0;j<3000;j++){let x=hash(j,241)*3000,y=hash(j,242)*2100;if(Math.abs(x-1500)>75)line(g,j%5?'#628b4099':'#fff3ae',1.5,x-2,y-3,x,y,x+1,y-4)}
-function resource(n){
-if(n.owner!=null)return
-let {x,y,r,id}=n
-if(!n.left){if(r===1)dot(c,x,y,6,3,'#84552c');return}
-dot(c,x+3,y,17,7,'#213d2740')
-if(r)c.drawImage(sprites[(r===2?12:id%2*6)+id%6],x-34,y-75,68,89)
-else{for(let j=0;j<7;j++){let u=x+cos(j*3)*11,v=y-8+sin(j*3)*6;dot(c,u,v,8,7,'#477637');dot(c,u-1,v-3,6,5,'#83ad40');dot(c,u,v-4,2.7,2.7,'#c43831');dot(c,u-1,v-5,1,1,'#ffb686')}}
+// Crownfall • cut pixel tiles, lit from upper left
+const cacheHD=new Map(),coal='#292234',oak='#593337',honey='#e89c53',ivory='#ffdf98'
+function canvasHD(w,h){let el=document.createElement('canvas');el.width=w;el.height=h;return el}
+function tile(key,fn){
+ if(!cacheHD.has(key)){
+ let el=canvasHD(100,115),b=el.getContext('2d')
+ b.translate(50,91)
+ function R(x,y,w,h,col){b.fillStyle=col;b.fillRect(round(x),round(y),round(w),round(h))}
+ function O(x,y,w,h,col){for(let j=-h;j<=h;j++){let l=round(w*Math.sqrt(max(0,1-j*j/h/h)));R(x-l,y+j,l*2+1,1,col)}}
+ function L(x,y,u,v,col,size=1){let l=max(Math.abs(x-u),Math.abs(y-v),1);for(let j=0;j<=l;j++)R(x+(u-x)*j/l,y+(v-y)*j/l,size,size,col)}
+ fn(R,O,L);cacheHD.set(key,el)}
+ return cacheHD.get(key)
 }
-
-
-function paint(a){
-let {x,y,k,i,h}=a,col=colors[i],s=k<8?29:11
-c.save();c.translate(x,y)
-if(sel.includes(a))dot(c,0,0,s+4,s*.55+3,'#fff797')
-dot(c,3,2,s,s*.48,'#182c2766')
-if(a.site){scaffold(a);c.restore();return}
-if(k<8){
-if(k===2){poly(c,'#804929',-33,0,0,-18,33,0,0,18);for(let j=-4;j<=4;j++)line(c,'#f9ca54',3,j*4-10,6+j*2,j*4+10,-5+j*2)}
-else if(k===7){for(let x of [-10,10])line(c,'#583f29',5,x,3,x,-41);for(let j=0;j<4;j++)line(c,'#b36a31',4,-15,-24-j*4,15,-24-j*4);poly(c,'#ffe19a',-21,-39,0,-57,20,-39)}
-else if(k===4)c.drawImage(sprites[13],-40,-88,80,104)
-else{let r=k===0?1.8:k===1?1.09:1.35;c.save();c.scale(r,r);structure(c,k<2?'hut':'camp',.2);c.restore()
-if(k===5)for(let j of [-1,1])line(c,'#f5ecd0',3,-11*j,-6,11*j,-35)
-if(k===6)for(let r of [10,7,4])dot(c,9,-14,r,r,r===7?'white':'#ae3f27')}
-line(c,'#493122',2,19,4,19,-42);poly(c,col,19,-42,39,-37+sin(t*3)*2,19,-30)
-}else{
-let f=a.goal?sin(t*15)*3:0
-if(k===13){let swing=a.busy?sin(t*12)*7:0;line(c,'#733912',2,-4,-7,-13,-18+swing);line(c,'#dee2de',4,-17,-17+swing,-10,-21+swing)}
-for(let j of [-1,1])line(c,'#422a24',3,j*2,-7,j*3+f*j,0)
-dot(c,0,-10,7,8,'#332922');dot(c,0,-10,6,6,col);dot(c,0,-19,6,6,'#513424');dot(c,1,-17,4,4,'#edb379')
-line(c,'#613c1f',k===8?4:2,6,-5,9,-(k===9?32:21))
-if(k===9||k===10)poly(c,'#e5e3cd',6,-20,10,k===9?-38:-26,k===9?12:17,-20)
-if(k===11)line(c,'#ffec9c',2,7,-24,14,-13,7,-3)
-if(k===12)dot(c,9,-22,4,4,'#969fa2')
-if(k===13){poly(c,'#ffde8a',-10,-20,0,-29,10,-20);if(a.load)dot(c,-6,-10,5,5,inks[a.kind]);if(!i&&a.job==null&&!a.goal)dot(c,0,-35,3,3,'#fff5b4')}
-if(k<=10)dot(c,-6,-9,4,5,col)
+function flora(r,id){
+ let n=id%7
+ return tile('n'+r+'-'+n,(R,O,L)=>{
+ let rand=(a,b)=>hash(a,b,21+n)
+ if(r===2){for(let j=0;j<5;j++){
+ let x=[-6,9,-14,2,14][j],y=j*3-8,w=[11,8,7,9,5][j],h=w+round(rand(j,3)*10)
+ for(let v=0;v<h;v++){
+ let f=v/h,l=round(w*min(1,.2+f*2)),g=round(l*(.38-f*.62))
+ R(x-l,y-h+v,l*2+1,1,'#303342');R(x-l+1,y-h+v,l+g,1,v<4?'#ffe9b2':'#acac9c')
+ R(x+g,y-h+v,l-g,1,v<4?'#97918a':'#5d6270')
+ if(f>.72)R(x-l+1,y-h+v,l*2-1,1,'#494353')
+ if(v%4===0)R(x-l+1,y-h+v,2,1,'#e5c592')
+ }L(x-w,y,x+w,y,coal);R(x-w+1,y-2,4,2,'#84814c')
+ }return}
+ if(r===1){
+ L(-9,2,0,-8,oak,3);L(8,3,0,-8,oak,3);R(-4,-39,9,40,coal);R(-3,-34,5,34,'#704235');R(-3,-22,2,19,'#b0693e')
+ L(-1,-18,-13,-31,oak,3);L(1,-15,14,-30,oak,3)}
+ const pine=r&&n%2===0
+ let pal=pine?['#172f35','#1a4742','#266053','#398058','#729e53','#c4c65f']:['#24383a','#2a5242','#426d3c','#719338','#a1b942','#dce569']
+ function tuft(x,y,w,h,j){
+ O(x+1,y+2,w,h,pal[0]);O(x,y,w,h,pal[1]);O(x-2,y-2,w-1,h-1,pal[3])
+ for(let l=0;l<w*5;l++){let u=round((rand(j,l)*2-1)*w),v=round((rand(l,j+88)*2-1)*h);if(u*u/w/w+v*v/h/h>1)continue
+ let a=clamp(round(3-u/w-v/h+rand(j,l+50)*2-1),0,5)
+ R(x+u,y+v,3,2,pal[a]);R(x+u-1,y+v+1,2,2,pal[a])
+ if(a>3)R(x+u,y+v-1,2,1,pal[5])
+ if(!r&&l%6===0){R(x+u,y+v,3,4,'#841f40');R(x+u,y+v,3,2,'#f14343');R(x+u,y+v,1,1,ivory)}
+ }}
+ if(pine){for(let j=0;j<5;j++){let w=19-j*3,y=-15-10*j-n
+ for(let h=0;h<w+7;h++){let l=round(h*w/(w+7))
+ R(-l,y-w-7+h,2*l+1,1,pal[1]);R(-l,y-w-7+h,l,1,pal[3])
+ for(let x=-l;x<l;x+=3){let b=rand(x,h+j*19);R(x,y-w-7+h,3,round(2+b*4),pal[clamp(round(3-x/w+b*2-2),0,5)])}
+ R(-l,y-w-7+h,2,2,pal[h%3?4:5])}}}
+ else if(r){for(let j=0;j<8;j++)tuft(round(cos(j*2.7)*12),-22-j*4,11-j%3,9,j);tuft(-4,-50,12,10,19)}
+ else for(let j=0;j<5;j++)tuft(round(cos(j*3)*10),-4-j*2,8,6,j)
+ })}
+function cottage(k){
+ return tile('h'+k,(R,O,L)=>{
+ function beam(x,y,w,h){R(x,y,w,h,coal);R(x+1,y+1,w-2,h-2,'#8d5037');R(x+1,y+1,w-2,1,honey)}
+ function roof(x,y,w,h,blue=false){
+ let p=blue?['#202438','#30334d','#344966','#4a6780','#6695a0','#acd2bb']:['#442333','#732e32','#9f3c2c','#c25c32','#f18d41','#ffd277']
+ for(let j=0;j<=h;j++){
+ let l=round(w*(.16+.84*j/h)),a=round(x-l*.30),v=y-h+j
+ R(x-l-2,v,2*l+5,3,p[0])
+ for(let u=x-l;u<=x+l;u++){
+ let f=(j+floor(Math.abs(u-a)*.30))%5,b=u<a?4:3
+ R(u,v,1,1,p[clamp(b-(f===4?2:0)-(hash(u,j)> .84?1:0)+(f===0?1:0),1,5)])}
+ R(x-l-1,v,2,1,p[5]);R(a,v,2,1,p[4])}
+ R(x-w-2,y+2,2*w+5,3,coal);R(x-w,y+2,2*w,1,honey)
+ R(x-w*.16-2,y-h-2,w*.32+5,3,oak);R(x-w*.16-2,y-h-2,w*.32+5,1,ivory)}
+ function wall(x,y,w,h){
+ R(x-w-1,y-h,2*w+3,h+2,coal);R(x-w,y-h,2*w,h,'#c38b60');R(x+round(w*.38),y-h,round(w*.62),h,'#84514a')
+ for(let j=1;j<h;j+=4)for(let l=-w+1;l<w-4;l+=6)R(x+l,y-j-2,5,3,hash(l,j)>.5?'#ffffff1d':'#3e102328')
+ for(let u of [-w,-w*.45,w*.35,w-3])beam(x+round(u),y-h,4,h)
+ beam(x-w,y-4,w*2,5);R(x-w,y-h,2*w,6,'#35203899')}
+ function windowPane(x,y){
+ R(x-1,y-2,9,12,coal);R(x,y,7,8,'#ff912a');R(x,y,6,5,'#fff09a');R(x+3,y,1,8,oak);R(x,y+3,7,1,oak);R(x-2,y+9,11,2,honey)}
+ function door(x,y){O(x,y-12,7,7,coal);R(x-7,y-12,15,12,coal)
+ for(let j=0;j<3;j++)R(x-5+j*4,y-12,3,12,'#805039')
+ R(x-3,y-16,7,3,'#ffbd50');R(x+3,y-7,2,2,ivory)
+ beam(x-10,y,21,4);beam(x-12,y+4,25,4)}
+ if(k===2){
+ for(let j=-16;j<=16;j++){let w=33-2*Math.abs(j);R(-w,j,w*2,2,oak)}
+ for(let j=0;j<7;j++)for(let v=0;v<12;v++){
+ let x=-26+j*4+v*2.6,y=j*2-v*1.35+1,h=4+hash(j,v)*6
+ R(x,y-h,2,h,'#805225');R(x,y-h,1,h,'#f9be47');R(x-1,y-h,2,3,ivory)}
+ for(let s of [-1,1]){L(0,16,31*s,1,oak,2);L(0,15,31*s,0,honey);for(let j=0;j<=3;j++)beam(s*j*10,8-j*5,3,10)}
+ return}
+ if(k===4){for(let j=0;j<3;j++){let x=-14+j*15;R(x-10,-22+j*5,20,22,'#514854');for(let v=0;v<5;v++)R(x-9,-22+j*5+v*4,18,3,v?'#898380':'#ded4b6')}
+ beam(-19,-46,5,52);beam(-22,-46,42,5);L(-15,-27,4,-42,oak,3);L(14,-41,14,-19,coal);O(14,-16,5,5,oak);return}
+ if(k===0){for(let s of [-1,1]){wall(26*s,1,10,37);windowPane(26*s-4,-28);roof(s*26,-37,14,23,true)}
+ wall(0,-15,18,35);windowPane(-10,-41);windowPane(3,-41);roof(0,-49,23,24,true)}
+ let w=k===0?24:k===7?13:k===1?19:24,h=k===7?46:k===14?39:23
+ if(k!==0&&k!==7){beam(7,-49,8,24);R(6,-51,10,4,coal);R(6,-51,10,1,ivory)}
+ wall(0,4,w,h);door(-3,4)
+ if(k===7){beam(-19,-34,39,7);windowPane(-4,-41)}
+ else{windowPane(-w+4,-13);windowPane(w-10,-13)}
+ roof(0,3-h,w+4,k===0?18:k===7?24:21,[5,7,14].includes(k))
+ if(k===3)for(let j=0;j<6;j++){let x=10+j%3*7,y=5-floor(j/3)*7;O(x,y,4,4,oak);O(x-1,y-1,3,3,honey);R(x-1,y-1,2,2,oak)}
+ if(k===6)for(let j=9;j>0;j-=2)O(18,-6,j,j,j%4===1?'#c73e34':'#fff0c1')
+ if(k===5)for(let s of [-1,1]){L(s*10,-27,-s*9,-9,coal,4);L(s*10,-27,-s*6,-12,'#e4f2df',2);L(-s*10,-15,-s*4,-9,honey,2)}
+ if(k===15)for(let j=-4;j<=4;j++){R(j*6-3,-20,6,11,j%2?'#a82d40':ivory);O(j*6,-10,3,3,j%2?'#dd4938':'#f9d99a')}
+ })
 }
-if(a.special===14){c.save();c.translate(0,-29);c.rotate(t*.8);for(let j=0;j<4;j++){c.rotate(TAU/4);line(c,'#5d3c27',3,0,0,0,28);poly(c,'#ffe8ae',0,7,9,10,7,28,0,28)}c.restore()}
-if(a.special===15)for(let j=-3;j<4;j++){c.fillStyle=j%2?'#b83633':'#ffdead';c.fillRect(j*7-3,-22,7,14)}
-if(h<D[k][4]||sel.includes(a)){c.fillStyle='#372522';let y=k<8?-61:-36;c.fillRect(-s,y,s*2,4);c.fillStyle=col;c.fillRect(-s,y,s*2*h/D[k][4],4)}
-c.restore()}
+function person(k,i,f){
+ return tile('p'+k+'-'+i+'-'+f,(R,O,L)=>{
+ let col=colors[i],skin='#ffbe79',iron='#a5bdc0'
+ for(let s of [-1,1]){R(s*3-2,-8+s*f,4,8,coal);R(s*3-1,-5+s*f,3,3,'#90563c')}
+ R(-6,-17,13,12,coal);R(-5,-16,11,10,col);R(2,-16,4,10,'#1c173978');R(-5,-15,2,7,'#ffffcd99')
+ R(-6,-10,13,2,oak);R(0,-10,3,2,ivory)
+ R(-6,-25,12,10,coal);R(-4,-23,10,7,skin);R(-5,-18,10,2,'#b46848');R(0,-21,1,2,coal);R(4,-21,1,2,coal)
+ if(k===13){R(-7,-27,13,5,oak);R(-5,-29,9,3,honey);R(-8,-26,15,3,'#f1ae4a');R(-10,-24,20,2,ivory)}
+ else{O(-1,-24,6,5,coal);O(-1,-24,5,4,k===11?'#497355':iron);R(-7,-24,14,2,'#404256');R(-5,-27,5,2,'#fff6ca');R(-6,-23,2,6,iron);R(-3,-31,5,3,col);R(-6,-30,4,4,col)}
+ if(k===11){L(7,-25,12,-16,honey,2);L(12,-16,7,-4,honey,2);R(7,-24,1,20,ivory);L(0,-14,14,-14,oak)}
+ else{
+ let y=k===9?-36:k===8?-25:-24+f*3
+ L(7,-5,9,y,oak,3);L(7,-5,9,y,honey)
+ if(k===13||k===10){R(7,y,9,6,coal);R(8,y,7,4,iron);R(14,y-1,2,7,'#fffbe6')}
+ if(k===9){L(10,y-5,8,y+3,ivory,2);L(10,y-5,12,y+3,iron,2)}
+ if(k===8)R(8,y,5,10,oak)
+ if(k===12)O(10,y,3,4,iron)}
+ R(6,-14,4,4,skin)
+ if(k<11){O(-6,-11,6,7,coal);O(-6,-11,5,6,honey);O(-6,-11,4,5,col);R(-7,-13,3,4,ivory)}
+ })
+}
+function halo(x,y,r,brightness){
+ let h=c.createRadialGradient(x,y,0,x,y,r);h.addColorStop(0,'rgba(255,191,66,'+brightness+')');h.addColorStop(.4,'rgba(255,132,30,'+brightness*.38+')');h.addColorStop(1,'#ffb62000')
+ c.save();c.globalCompositeOperation='lighter';c.fillStyle=h;c.fillRect(x-r,y-r,r*2,r*2);c.restore()}
+function renderHD(a){
+ let {x,y,k,i}=a,kind=a.special||k,n=a.r!=null
+ if(n&&a.owner!=null)return
+ c.save();c.translate(round(x),round(y))
+ if(n&&!a.left){if(a.r===1){c.fillStyle=oak;c.fillRect(-6,-6,12,7);c.fillStyle=honey;c.fillRect(-6,-6,12,3)}c.restore();return}
+ let unit=k>=8,s=n?16:unit?10:26,col=colors[i],cho=sel.includes(a)
+ if(cho){dot(c,0,0,s+5,s*.56+3,'#fff58e');dot(c,0,0,s+2,s*.56+1,'#458776')}
+ if(a.site){scaffold(a);c.restore();return}
+ let f=(a.goal||a.busy||a.back||a.job!=null||a.building||a.cd>.7)?round(sin(t*12+x*.02)*2):0
+ let img=n?flora(a.r,a.id):unit?person(k,i,f):cottage(kind)
+ c.drawImage(img,-50,-91)
+ if(!n&&!unit){
+ if(kind===14){c.save();c.translate(0,-33);c.rotate(t*.75);for(let j=0;j<4;j++){c.rotate(TAU/4);c.fillStyle=oak;c.fillRect(-1,0,3,33);c.fillStyle=ivory;c.fillRect(2,8,7,24);c.fillStyle=honey;for(let l=9;l<32;l+=5)c.fillRect(2,l,7,1)}c.restore()}
+ let u=k===0?-1:23,v=k===0?-89:k===7?-71:k===2?-24:-45
+ c.fillStyle=oak;c.fillRect(u,v,2,k===0?19:Math.abs(v))
+ for(let l=0;l<16;l++){let j=round(sin(t*4-l*.32)*1.5);c.fillStyle=col;c.fillRect(u+l+2,v+j,1,10-floor(l/4));c.fillStyle='#ffeca1';c.fillRect(u+l+2,v+j,1,1)}
+ if(![2,4,5,15].includes(kind)){halo(k===7?0:k===1?-12:-17,k===7?-37:-10,19,.52);halo(-3,-8,26,.36+.08*sin(t*4+x))}
+ if([1,3,5,6,14].includes(kind))for(let j=0;j<5;j++){let q=(t*.35+j/5+x)%1;c.fillStyle='rgba(245,233,206,'+(.38-q*.38)+')';c.fillRect(10+round(15*q+sin(q*7)*2),-54-round(q*29),3+floor(q*6),3+floor(q*5))}
+ }else if(k===13){if(a.load)dot(c,-7,-12,5,5,inks[a.kind]);if(!i&&a.job==null&&!a.goal&&!a.building)dot(c,0,-36,2,2,ivory)}
+ if(!n&&(a.h<D[k][4]||cho)){let y=unit?-39:-63;c.fillStyle=coal;c.fillRect(-s-1,y-1,s*2+2,5);c.fillStyle=col;c.fillRect(-s,y,round(s*2*a.h/D[k][4]),3)}
+ c.restore()
+}
+function shadowHD(a){
+ if(a.r!=null&&(a.owner!=null||!a.left))return
+ let h=a.site?19:a.r!=null?[12,49,21][a.r]:a.k>=8?26:a.k===2?9:a.k===0?68:42,w=a.r!=null?15:a.k>=8?8:24
+ dot(c,a.x+2,a.y+2,w+2,w*.46,'#2019296b')
+ poly(c,'#22203e57',a.x-w,a.y,a.x+w,a.y-2,a.x+w*.62+h*.7,a.y+h*.42,a.x+h*.7-w*.55,a.y+h*.42+3)
+}
+function lightHD(){
+ let u=X-W/2/z,v=Y-H/2/z,w=W/z,h=H/z
+ let gl=c.createLinearGradient(u,v,u+w*.86,v+h*.45)
+ for(let [r,col] of [[0,'#ffed9b42'],[.23,'#fff2b211'],[.245,'#fff4bf25'],[.31,'#ffdd8006'],[.37,'#fffbb610'],[.4,'#ffe99227'],[.5,'#ffed9300'],[1,'#26225724']])gl.addColorStop(r,col)
+ c.fillStyle=gl;c.fillRect(u,v,w,h)
+ for(let j=0;j<48;j++){let x=u+hash(j,29)*w+sin(t*.72+j)*12,y=v+hash(j,44)*h+cos(t*.55+j)*9;c.fillStyle='rgba(255,244,154,'+(.36+.35*sin(t*1.6+j))+')';c.fillRect(x,y,2,2)}
+ if(Math.abs(X-1500)<w/2+60)for(let j=0;j<190;j++){let y=(hash(j,91)*2100+14*t)%2100;if(bridges.some(b=>Math.abs(y-b)<27))continue;c.fillStyle='#a5fff4a8';c.fillRect(1460+hash(j,12)*78,y,5+sin(t*3+j)*4,1.4)}
+}
 let W,H
 function resize(){W=innerWidth;H=innerHeight;field.width=W*2;field.height=H*2}
 onresize=resize;resize()
 function draw(){
-c.setTransform(2*z,0,0,2*z,W-X*2*z,H-Y*2*z);c.fillStyle='#000';c.fillRect(X-W/z,Y-H/z,W*2/z,H*2/z);c.drawImage(land,0,0)
+c.setTransform(2*z,0,0,2*z,W-X*2*z,H-Y*2*z);c.fillStyle='#000';c.fillRect(X-W/z,Y-H/z,W*2/z,H*2/z);c.imageSmoothingEnabled=false;c.drawImage(land,0,0)
 if(mode)for(let a of own(0))if(a.k<8&&!a.site)dot(c,a.x,a.y,250,250,'#fff9a51c')
-for(let a of A.filter(visible).concat(nodes).filter(a=>Math.abs(X-a.x)<W/2/z+70&&Math.abs(Y-a.y)<H/2/z+85).sort((a,b)=>a.y-b.y))a.r==null?paint(a):resource(a)
+let view=A.filter(visible).concat(nodes).filter(a=>(a.r==null||explored[cell(a)])&&Math.abs(X-a.x)<W/2/z+70&&Math.abs(Y-a.y)<H/2/z+115).sort((a,b)=>a.y-b.y);for(let a of view)shadowHD(a);for(let a of view)renderHD(a);lightHD();c.imageSmoothingEnabled=true
 if(marker&&t-marker.t<.8){c.strokeStyle='#fff9ab';c.lineWidth=2/z;c.beginPath();c.arc(marker.x,marker.y,10+(t-marker.t)*21,0,TAU);c.stroke()}
 if(box){c.save();c.setTransform(2,0,0,2,0,0);c.fillStyle='#fffb9740';c.strokeStyle='#ffefa3';c.fillRect(...box);c.strokeRect(...box);c.restore()}
 for(let [x,y,u,v,start,arrow] of fx){if(!lit({x,y})||!lit({x:u,y:v}))continue;let f=(t-start)*4;if(arrow)line(c,'#fff6b4',2,x+(u-x)*f,y+(v-y)*f,x+(u-x)*(f+.13),y+(v-y)*(f+.13));else dot(c,u,v,6*f,6*f,'#ffe7a3')}
@@ -333,11 +405,11 @@ function closePanel(){panel.innerHTML='';hud()}
 function show(s){panel.innerHTML='<article>'+s+'</article>'}
 function lobby(n=count){
  count=n
- show('<small>◆　CROWNFALL　 /　 V0.5　◆</small><h1>De Grenslanden</h1><p>Leid Valoria vanuit een klein dorp.<br>Verover alle vijandelijke stamhuizen.</p><b>Computertegenstanders</b><div class="numbers">'+Array.from({length:7},(_,i)=>btn(i+1,'lobby('+(i+1)+')',i+1===n?'gold':'')).join('')+'</div><small>Jij + '+n+' '+(n===1?'tegenstander':'tegenstanders')+' · ieder voor zich</small><p>'+names.slice(0,n+1).map((s,i)=>'<span style="color:'+colors[i]+'">'+s+'</span>').join(' · ')+'</p>'+btn('Start nieuw spel','beginMatch()','gold')+(t&&!ended?btn('Hervat spel · '+(F.length-1)+' tegenstanders','closePanel()'):'')+btn('Speluitleg','help()'))
+ show('<small>◆　CROWNFALL　 /　 V0.5.1　◆</small><h1>De Grenslanden</h1><p>Leid Valoria vanuit een klein dorp.<br>Verover alle vijandelijke stamhuizen.</p><b>Computertegenstanders</b><div class="numbers">'+Array.from({length:7},(_,i)=>btn(i+1,'lobby('+(i+1)+')',i+1===n?'gold':'')).join('')+'</div><small>Jij + '+n+' '+(n===1?'tegenstander':'tegenstanders')+' · ieder voor zich</small><p>'+names.slice(0,n+1).map((s,i)=>'<span style="color:'+colors[i]+'">'+s+'</span>').join(' · ')+'</p>'+btn('Start nieuw spel','beginMatch()','gold')+(t&&!ended?btn('Hervat spel · '+(F.length-1)+' tegenstanders','closePanel()'):'')+btn('Speluitleg','help()'))
 }
 function beginMatch(){if(t&&!ended&&!confirm('Huidige partij vervangen?'))return;fresh();note('Je dorpelingen zijn al aan het werk')}
 function help(){show('<h1>Veldgids</h1><p>Zwart terrein is onbekend. Stuur soldaten op pad. Verkend terrein blijft donker zichtbaar, vijanden zie je alleen binnen je zicht.</p><p>Kies tot drie werkers of laat de dichtstbijzijnde bouwen. Tik op een bouwplaats voor extra hulp. Tik boven op Inwoners voor de taakverdeling. Een molen versnelt de oogst, op de markt ruil je voorraden.</p><p>Tik op een dorpeling en daarna op een boom, bessenstruik, akker of rots. Hij levert telkens 12 stuks af en zoekt een nieuwe bron als de oude op is. Houtkampen en groeves verkorten de terugweg. Akkers blijven voedsel leveren zolang je er werkt.</p><p>Tik op het stamhuis om dorpelingen te trainen. Hutten geven meer ruimte. Bouw een kazerne of schietbaan voor soldaten. Kosten staan in voedsel (V), hout (H) en steen (S).</p><p>Sleep om te kijken en zoom met twee vingers. Houd even vast en sleep een kader om een groep te kiezen. Bij een gemengde groep krijgen soldaten voorrang. Dubbeltik voor alle zichtbare eenheden van één type.</p><p>Kies Leger en tik op de minikaart om te kijken. Tik op het terrein om op te rukken. Bewaak je stamhuis en vernietig alle andere.</p>'+btn('Terug','titleScreen()'))}
-function menu(){save();show('<small>CROWNFALL v0.5 • '+floor(t/60)+' MIN</small><h1>'+(ended||'Gepauzeerd')+'</h1>'+F.map((f,i)=>'<p style="color:'+colors[i]+'">'+names[i]+' · '+(f.alive?(i?'Actief':army(i).length+' strijders'):'verslagen')+'</p>').join('')+(ended?'':btn('Verder','closePanel()','gold'))+btn('Hoofdmenu','titleScreen()'))}
+function menu(){save();show('<small>CROWNFALL v0.5.1 • '+floor(t/60)+' MIN</small><h1>'+(ended||'Gepauzeerd')+'</h1>'+F.map((f,i)=>'<p style="color:'+colors[i]+'">'+names[i]+' · '+(f.alive?(i?'Actief':army(i).length+' strijders'):'verslagen')+'</p>').join('')+(ended?'':btn('Verder','closePanel()','gold'))+btn('Hoofdmenu','titleScreen()'))}
 
 
 function build(){crew=sel.filter(a=>!a.i&&a.k===13).slice(0,3);show('<h1>Bouwen</h1><small>'+(crew.length?crew.length+' geselecteerde bouwers':'Dichtstbijzijnde beschikbare werker')+'</small>'+[1,2,3,4,5,6,7,14,15].map(k=>btn(D[k][0]+' · '+price(k)+'<small>'+D[k][8]+'</small>','mode='+k+';sel=[];closePanel()')).join('')+btn('Terug','closePanel()'))}
