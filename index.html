@@ -154,6 +154,7 @@ function injury(a,e,damage){
  if(e.boss&&a.i!==8){F[a.i].relic=true;if(!a.i)note('Zonnehart veroverd · +10% schade')}
  if(e.k===55&&e.cargo?.length&&!e.i){score.lost+=e.cargo.length;note('Landingsschip gezonken · '+e.cargo.length+' soldaten verloren')}
  if(e.h<=0){
+ if(e.pirate){flotsam.push({x:e.x,y:e.y,bounty:true});if(a.i!==8){let f=F[a.i];f.sunk=(f.sunk||0)+1;if(!a.i)dispatch('Kaper gezonken · vaar naar de gouden kist')}}
  if(!a.i&&e.k>=8)score.kills++
  if(!e.i&&fighter(e))score.lost++
  let h=prince(a.i)
@@ -290,7 +291,7 @@ function coronation(i){
 function realmMenu(msg=''){
  let h=own(0).find(a=>!a.k),towns=own(0).filter(a=>a.special===56&&!a.site),troops=army(0).filter(regular)
  if(!h)return closePanel()
- show('<small>'+worlds[atlasId]+'　 /　 '+towns.length+' dorpen</small><h1>'+ (h.keep?'Koningsburcht':'Koninkrijk')+'</h1><p>'+msg+'</p>'+(h.keep?'<p>Boogschutters verdedigen je burcht tot 222 passen. Je hoofdstad huisvest 12 extra inwoners.</p>':btn('Koningsburcht · 120 V · 180 H · 220 S<small>+1400 leven · boogschutters · +12 inwoners</small>','coronation(0)','gold'))+btn('Sticht een dorp · '+price(56)+'<small>Kies verkend land. Drie soldaten nemen een onverdedigd dorp in 10 seconden in.</small>','mode=56;sel=[];crew=[];closePanel()')+towns.map((a,j)=>btn('Dorp '+(j+1)+' · '+a.h+' HP','visitTown('+j+')')).join('')+'<p>'+troops.length+' soldaten · '+troops.filter(a=>veteran(a)).length+' bevorderd · '+(F[0].relic?'Zonnehart actief (+10% schade)':'Versla de reus bij het eerste nest voor het Zonnehart.')+'</p><p>Elke twee overwinningen geven een rang en 15% extra schade. Benoem een ervaren soldaat tot generaal voor 15% extra aanval binnen 145 passen.</p>'+btn('Terug','closePanel()'))
+ show('<small>'+worlds[atlasId]+'　 /　 '+towns.length+' dorpen</small><h1>'+ (h.keep?'Koningsburcht':'Koninkrijk')+'</h1><p>'+msg+'</p>'+btn('Ontwerp wapenschild','heraldry()')+(h.keep?'<p>Boogschutters verdedigen je burcht tot 222 passen. Je hoofdstad huisvest 12 extra inwoners.</p>':btn('Koningsburcht · 120 V · 180 H · 220 S<small>+1400 leven · boogschutters · +12 inwoners</small>','coronation(0)','gold'))+btn('Sticht een dorp · '+price(56)+'<small>Kies verkend land. Drie soldaten nemen een onverdedigd dorp in 10 seconden in.</small>','mode=56;sel=[];crew=[];closePanel()')+towns.map((a,j)=>btn('Dorp '+(j+1)+' · '+a.h+' HP','visitTown('+j+')')).join('')+'<p>'+troops.length+' soldaten · '+troops.filter(a=>veteran(a)).length+' bevorderd · '+(F[0].relic?'Zonnehart actief (+10% schade)':'Versla de reus bij het eerste nest voor het Zonnehart.')+'</p><p>Elke twee overwinningen geven een rang en 15% extra schade. Benoem een ervaren soldaat tot generaal voor 15% extra aanval binnen 145 passen.</p>'+btn('Terug','closePanel()'))
 }
 function visitTown(j){let b=own(0).filter(a=>a.special===56&&!a.site)[j];X=b.x;Y=b.y;sel=[b];closePanel()}
 function promote(a){
@@ -388,13 +389,117 @@ function expandAI(i,h){
 }
 
 const ship=a=>a.k>=51&&a.k<=55,port=a=>a.special===50&&a.h>0&&!a.site
-function ally(i,j){return i===j||i===0&&!!F[j]?.pact||j===0&&!!F[i]?.pact}
+let risk=1,leagues=true,seaLog=[],flotsam=[],nextRaid=100,nextLeague=145,vesselId=0
+const seas=['Zonder piraten','Kapervaart','Zwarte vloot'],herald=['Kroon','Ster','Zwaard','Toren','Anker','Draak','Ruit','Kruis'],sigils=['41417f7f3e3e00','081c7f3e3e3622','081c08083e081c','55557f3e363677','0814083e492a1c','62473e7c26341e','08142241221408','08087f7f080808'],pigments=['#15497c','#93374b','#116557','#613799','#212536','#b9621c']
+function crest(i){return F[i]?.arms||[i%6,i%8,i%3]}
+function armsPixels(i,paint){
+ let [tone,symbol,pattern]=crest(i)
+ for(let y=0;y<13;y++){let pad=max(0,y-8)
+ for(let x=pad;x<11-pad;x++){
+ let edge=x===pad||x===10-pad||!y||y===12
+ let mark=x>=2&&x<9&&y>=2&&y<=8&&(parseInt(sigils[symbol].slice(2*y-4,2*y-2),16)>>(8-x)&1)
+ let shade=pattern===1?x>5:pattern===2?x+y>=11:false
+ paint(x,y,edge?'#e6b759':mark?'#fff5bd':shade?'#17233b':pigments[tone])
+ }}
+}
+function badgeAt(i,x,y,s=1){armsPixels(i,(u,v,col)=>{c.fillStyle=col;c.fillRect(x+u*s,y+v*s,s,s)})}
+function heraldry(j=-1,k=0){
+ let a=F[0].arms??=[0,0,0];if(j>=0){a[j]=k;save()}
+ let icon='<svg viewBox="0 0 11 13" width="100" height="118" shape-rendering="crispEdges">'
+ armsPixels(0,(x,y,col)=>icon+='<rect x="'+x+'" y="'+y+'" width="1" height="1" fill="'+col+'"/>')
+ let choices=(list,j)=>'<div style="display:grid;grid-template-columns:repeat('+[3,2,3][j]+',1fr);gap:4px">'+list.map((v,k)=>btn(v,'heraldry('+j+','+k+')',a[j]===k?'gold':'')).join('')+'</div>'
+ show('<small>HERALDIEK · '+names[0]+'</small><h1>Wapenschild</h1>'+icon+'</svg>'+choices(pigments.map(v=>'<div style="background:'+v+';height:22px;border:1px solid #fff6"></div>'),0)+choices(['Effen','Gedeeld','Schuin'],2)+choices(herald,1)+btn('Klaar','closePanel()','gold'))
+}
+function dispatch(s){seaLog.unshift(clockText(t)+' · '+s);seaLog.length=min(12,seaLog.length);note(s)}
+function logbook(){
+ let f=F[0]
+ show('<small>'+seas[risk]+'　 /　 '+worlds[atlasId]+'</small><h1>Logboek</h1><p>'+ (f.sunk||0)+' kapers verslagen · '+(f.chests||0)+' kisten geborgen · '+(f.trips||0)+' handelsreizen</p><p>Vaar tot 55 passen van een kist. Laat beschadigde schepen binnen 100 passen van je haven herstellen. Selecteer een oorlogsschip en kies Escorte om een kogge, vissersboot of landingsschip te volgen.</p>'+seaLog.map(x=>'<p>'+x+'</p>').join('')+btn('Naar vloot','fleetMenu()','gold')+btn('Verder spelen','closePanel()'))
+}
+function escortMenu(id=0){
+ let a=sel[0];if(!a)return closePanel()
+ if(id){a.escort=id>0?id:0;a.goal=null;return closePanel()}
+ let options=own(0).filter(b=>[51,54,55].includes(b.k)&&connected(a,b))
+ show('<small>ADMIRALITEIT</small><h1>Escorte</h1><p>Kies een schip op hetzelfde water. Een nieuwe vaaropdracht beëindigt de escorte.</p>'+options.map(b=>{b.vessel??=++vesselId;return btn(D[b.k][0]+' № '+b.vessel+' · '+round(dist(a,b))+' passen','escortMenu('+b.vessel+')')}).join('')+(options.length?'':'<p>Geen geschikt schip in dit vaargebied.</p>')+btn('Stop escorte','escortMenu(-1)')+btn('Terug','closePanel()'))
+}
+function connected(a,b){return !atlasId||zones[indexAt(a)]===zones[indexAt(b)]}
+function oceanSpot(){
+ if(!atlasId)return {x:1500,y:80+Math.random()*1940}
+ return waterCells[floor(Math.random()*waterCells.length)]
+}
+function newSea(){
+ seaLog=[];flotsam=[];nextRaid=risk===2?60:105;nextLeague=145;vesselId=0
+ for(let j=0;j<(atlasId?min(18,3+floor(waterCells.length/520)):4);j++){
+ let p=oceanSpot();if(p&&!flotsam.some(q=>dist(q,p)<145))flotsam.push({...p})}
+}
+function separate(i){
+ let j=F[i].partner;if(!j)return
+ F[i].partner=F[j].partner=0;invalidate()
+}
+function foreignAffairs(){
+ for(let i=1;i<F.length;i++){let f=F[i];if(f.partner&&(!f.alive||f.until<=t)){dispatch('Verbond geëindigd · '+names[i]+' en '+names[f.partner]);separate(i)}}
+ if(!leagues||gameType!==0||t<nextLeague)return
+ nextLeague=t+110
+ let peers=F.map((f,i)=>i).filter(i=>i&&F[i].alive&&!F[i].pact&&!F[i].partner&&!(F[i].peace>t))
+ if(peers.length<2)return
+ let i=peers[floor(Math.random()*peers.length)],j=peers.filter(k=>k!==i).sort((a,b)=>army(a).length-army(b).length)[0]
+ F[i].partner=j;F[j].partner=i;F[i].until=F[j].until=t+150;invalidate()
+ dispatch(names[i]+' en '+names[j]+' sluiten een verbond voor 150 s')
+}
+function seaTick(){
+ foreignAffairs()
+ let boats=A.filter(a=>ship(a)&&a.h>0),traders=boats.filter(a=>!a.pirate),foes=boats.filter(a=>a.pirate)
+ if(risk&&t>=nextRaid&&traders.length){
+ nextRaid=t+(risk===2?58:115)
+ let target=traders[floor(Math.random()*traders.length)]
+ for(let j=0;j<90&&foes.length<(risk===2?6:3);j++){
+ let p=oceanSpot()
+ if(!p||!connected(target,p)||dist(p,target)<280||dist(p,target)>1050||A.some(a=>port(a)&&dist(p,a)<200))continue
+ let b=add(8,52,p.x,p.y);b.pirate=true;b.anchor={...p};b.h=165
+ foes.push(b);break}
+ }
+ for(let a of boats){
+ if(a.pirate){
+ let b=closest(traders.filter(b=>connected(a,b)&&dist(a,b)<1150),a)
+ if(b){a.goal=dist(a,b)>116?{x:b.x,y:b.y}:null;if(!b.i&&!a.warned&&lit(a)){dispatch('Kaperaanval op je vloot!');a.warned=true}}
+ else if(!a.goal){let p=oceanSpot();if(p&&connected(a,p))a.goal={...p}}
+ continue}
+ if(a.escort){let b=traders.find(b=>b.i===a.i&&b.vessel===a.escort);if(!b)a.escort=0;a.goal=b&&dist(a,b)>42?{x:b.x,y:b.y}:null}
+ if(a.h<maxLife(a)&&!(a.hit>t-4)&&A.some(p=>port(p)&&p.i===a.i&&dist(p,a)<100))a.h=min(maxLife(a),a.h+7)
+ }
+ flotsam=flotsam.filter(p=>{
+ let b=closest(traders.filter(a=>connected(a,p)&&dist(a,p)<55),p);if(!b)return true
+ let f=F[b.i],loot=p.bounty?[30,75,35]:[35,35,15];f.chests=(f.chests||0)+1;loot.forEach((v,j)=>f.r[j]+=v);burst(p,'#ffde6e',41)
+ if(!b.i)dispatch('Buit · '+loot[0]+' voedsel, '+loot[1]+' hout, '+loot[2]+' steen')
+ return false})
+}
+function drawBooty(){
+ for(let p of flotsam)if(lit(p)){
+ let x=p.x,y=p.y+round(2*sin(t*3+p.x))
+ halo(x,y-5,20,.62);dot(c,x,y,13,4,'#10263799')
+ c.fillStyle=coal;c.fillRect(x-9,y-12,18,13);c.fillStyle='#b35a26';c.fillRect(x-8,y-11,16,10);c.fillStyle=ivory;c.fillRect(x-8,y-8,16,2)
+ for(let j of [-6,4])c.fillRect(x+j,y-11,2,10)
+ c.fillRect(x-1,y-9,3,5);c.fillRect(x+4,y-19,2,5);c.fillRect(x+2,y-17,6,1)}
+}
+function answerCall(i){
+ let f=F[i],j=f.partner;if(!j||f.aidAfter>t)return
+ let home=own(i).find(a=>!a.k),other=own(j).find(a=>!a.k)
+ if(!home||!other)return
+ let danger=p=>A.some(a=>a.i!==8&&fighter(a)&&a.h>0&&hostile(i,a.i)&&hostile(j,a.i)&&dist(p,a)<290)
+ if(!danger(other)||danger(home))return
+ let team=army(i).filter(a=>!a.raid&&regular(a)&&dist(home,a)<360)
+ if(team.length<4)return
+ march(team.slice(0,min(5,team.length-2)),other,0,1);f.aidAfter=t+90
+ dispatch(names[i]+' stuurt versterking naar '+names[j])
+}
+
+let riskPick=1,leaguePick=true
+function ally(i,j){return i===j||i>0&&j>0&&F[i]?.partner===j||i===0&&!!F[j]?.pact||j===0&&!!F[i]?.pact}
 function hostile(i,j){return !ally(i,j)&&!(i===0&&F[j]?.peace>t||j===0&&F[i]?.peace>t)}
 function goodwill(i){return F[i].trust||0}
 function statusOf(i){return F[i].pact?'Bondgenoot':F[i].peace>t?'Bestand · '+clockText(Math.ceil(F[i].peace-t)):'In oorlog'}
 function council(){
  let s='<small>'+names[0].toUpperCase()+'　 /　 BUITENLAND</small><h1>Diplomatie</h1><p>Geschenken verhogen vertrouwen. Sluit een bestand voor veilige handel. '+(gameType===0?'Met één bondgenoot kun je samen winnen.':'Vaste bondgenootschappen zijn alleen beschikbaar in Verovering.')+'</p>'
- for(let i=1;i<F.length;i++)if(F[i].alive)s+=btn('<b style="color:'+colors[i]+'">'+names[i]+'</b> · '+statusOf(i)+'<small>Vertrouwen '+goodwill(i)+'/100</small>','talk('+i+')')
+ for(let i=1;i<F.length;i++)if(F[i].alive)s+=btn('<b style="color:'+colors[i]+'">'+names[i]+'</b> · '+statusOf(i)+'<small>Vertrouwen '+goodwill(i)+'/100'+(F[i].partner?' · Verbond met '+names[F[i].partner]+' · '+Math.ceil(F[i].until-t)+' s':'')+'</small>','talk('+i+')')
  show(s+btn('Havens en vloot','fleetMenu()')+btn('Terug','closePanel()','gold'))
 }
 function talk(i,message=''){
@@ -424,7 +529,7 @@ function negotiate(i,k){
  if(gameType!==0||hostile(i,0)||v<60)return talk(i,'Je hebt een bestand en 60 vertrouwen nodig.')
  if(F.some(b=>b.pact&&b.alive))return talk(i,'Je hebt al een bondgenoot.')
  if(F.filter(b=>b.alive).length<3)return talk(i,'Er moet minstens één vijand overblijven.')
- f.pact=true;f.peace=0;text='Je deelt nu zicht en de overwinning.'
+ separate(i);f.pact=true;f.peace=0;text='Je deelt nu zicht en de overwinning.'
  }else if(k===5){
  if(!confirm('De vrede met '+names[i]+' beëindigen?'))return
  f.pact=false;f.peace=0;f.trust=0;f.coolPeace=t+120;text='De oorlog is hervat.'
@@ -452,7 +557,7 @@ function harborPoint(x,y){if(atlasId)return closest(coasts,{x,y});return {x:x<15
 function harborSpace(p){return p&&(atlasId||Math.abs(closestBridge(p.y)-p.y)>66)&&!A.some(a=>a.k<8&&dist(a,p)<75)&&!nodes.some(n=>n.left&&dist(n,p)<32)}
 function fleetMenu(){
  let ships=own(0).filter(ship),docks=own(0).filter(port)
- let s='<small>'+worlds[atlasId]+'　 /　 '+docks.length+' HAVENS</small><h1>Vloot</h1><p>Verken de oever en bouw een haven buiten de bruggen. Je bouwers lopen er zelf naartoe. Oorlogsschepen varen over verbonden water als je een bestemming aantikt.</p>'
+ let s='<small>'+worlds[atlasId]+'　 /　 '+docks.length+' HAVENS</small><h1>Vloot</h1>'+btn('Logboek · '+seas[risk],'logbook()')+'<p>Verken de oever en bouw een haven buiten de bruggen. Je bouwers lopen er zelf naartoe. Oorlogsschepen varen over verbonden water als je een bestemming aantikt.</p>'
  s+=btn('Haven bouwen · '+price(50),'mode=50;sel=[];crew=[];rally=aim=null;closePanel()','gold')
  docks.forEach((b,j)=>s+=btn('Haven '+(j+1)+' · '+(b.x<MW/2?'west':'oost')+' · '+b.q.length+' in aanbouw','findVessel('+j+',true)'))
  s+='<p>Vissers varen zelfstandig. Koggen varen naar de verste eigen of bevriende haven op minstens 180 stappen langs het water. Langere routes geven meer hout en steen.</p><small>'+ (F[0].trips||0)+' vrachten · '+(F[0].catch||0)+' voedsel gevist</small>'
@@ -461,7 +566,7 @@ function fleetMenu(){
 }
 function findVessel(j,dock){let a=own(0).filter(dock?port:ship)[j];mode=0;rally=aim=null;X=a.x;Y=a.y;sel=[a];closePanel()}
 function warFleet(){sel=own(0).filter(a=>[52,53].includes(a.k));mode=0;rally=aim=null;if(sel.length){X=atlasId?sel[0].x:1500;Y=sel[0].y}else note('Bouw een oorlogsschip in je haven');closePanel()}
-function shipStatus(a){return a.k===55?(a.cargo?.length||0)+'/8 aan boord':a.waiting?'Wacht op haven':a.k===51?(a.loaded?'Vracht aan boord':'Handelsroute'):a.k===54?(a.loaded?'Vis aan boord':'Aan het vissen'):a.goal?'Onderweg':'Bewaakt de rivier'}
+function shipStatus(a){return a.escort?"Escorte actief":a.k===55?(a.cargo?.length||0)+'/8 aan boord':a.waiting?'Wacht op haven':a.k===51?(a.loaded?'Vracht aan boord':'Handelsroute'):a.k===54?(a.loaded?'Vis aan boord':'Aan het vissen'):a.goal?'Onderweg':'Bewaakt de rivier'}
 function sail(a,p,dt){if(atlasId)return navigate(a,p,dt)
  let x=clamp(p.x,1475,1525),y=clamp(p.y,28,2072),dx=x-a.x,dy=y-a.y,r=hypot(dx,dy)
  if(r<4)return true
@@ -509,7 +614,7 @@ function riverAI(i,b,B,free,enemy){
  else if(!a.goal)a.goal=atlasId?waterCells[floor(Math.random()*waterCells.length)]:{x:1500,y:bridges[floor(Math.random()*3)]}}
 }
 function riverArt(a){
- let k=a.special||a.k,col=colors[a.i],big=k===53||k===55
+ let k=a.special||a.k,col=a.pirate?"#e55140":colors[a.i],big=k===53||k===55
  return tile('river'+k+'-'+a.i+'-'+(a.loaded?1:0),(R,O,L)=>{
  if(k===50){
  for(let j=0;j<12;j++){R(-33+j*6,-7,6,26,coal);R(-33+j*6,-6,5,23,j%2?'#965433':'#ae733d')}
@@ -528,8 +633,9 @@ function riverArt(a){
  for(let x of (big?[-9,9]:[0])){
  let h=k===54?20:big?37:30
  R(x-1,-h-9,3,h+4,oak);R(x,-h-10,10,4,col)
- for(let j=0;j<h-4;j++){let l=round(3*sin(j*3/h));R(x-8-l,-h-3+j,16+l,1,j%7===0?'#cfa876':ivory);R(x-3-l,-h-3+j,4,1,col)}
+ for(let j=0;j<h-4;j++){let l=round(3*sin(j*3/h));R(x-8-l,-h-3+j,16+l,1,a.pirate?'#201e2d':j%7===0?'#cfa876':ivory);R(x-3-l,-h-3+j,4,1,col)}
  R(x-11,-h-4,22,2,honey)}
+ if(a.pirate){R(-7,-28,11,8,ivory);R(-5,-20,7,3,ivory);R(-6,-26,3,3,coal);R(0,-26,3,3,coal);L(-7,-16,5,-11,ivory,2);L(-7,-11,5,-16,ivory,2)}
  if(a.loaded)for(let x of [-10,2])R(x,-12,8,7,k===54?'#aecfce':honey)
  if(k===55){R(-16,-11,32,8,oak);for(let x=-15;x<16;x+=5)R(x,-10,4,6,honey);R(-5,-33,10,9,col);R(-1,-33,2,9,ivory);R(-5,-30,10,2,ivory)}
  if(k===52||big)for(let x of [-12,-4,4,12]){O(x,-5,4,4,coal);O(x,-5,3,3,col);O(x,-5,1,1,ivory)}
@@ -1024,7 +1130,7 @@ const timeScale=()=>[1.4,1,.75][level],speedList=[.5,1,1.5,2]
 function jumpBridge(j){X=1500;Y=bridges[j]}
 function speedUp(){pace=speedList[(speedList.indexOf(pace)+1)%4];hud()}
 function titleScreen(){
- show('<div class="vista"><canvas id="skyline" width="344" height="106"></canvas></div><small>WAR OF KINGDOMS　◆　VERSIE 2.0</small><h1 class="logo">Crownfall</h1>'+(live&&!ended?btn('Verder spelen · '+games[gameType]+'　'+clockText(t),'closePanel()','gold'):'')+btn('Nieuw spel','lobby(count)',live&&!ended?'':'gold')+'<div class="pair">'+btn('Veldgids','help()')+btn('Kroniek','chronicle()')+'</div><small class="fine">'+(warning||'HD PIXEL　 /　 1–7 RIVALEN　 /　 OFFLINE')+'</small>')
+ show('<div class="vista"><canvas id="skyline" width="344" height="106"></canvas></div><small>BLACK SAILS　◆　VERSIE 2.1</small><h1 class="logo">Crownfall</h1>'+(live&&!ended?btn('Verder spelen · '+games[gameType]+'　'+clockText(t),'closePanel()','gold'):'')+btn('Nieuw spel','lobby(count)',live&&!ended?'':'gold')+'<div class="pair">'+btn('Veldgids','help()')+btn('Kroniek','chronicle()')+'</div><small class="fine">'+(warning||'HD PIXEL　 /　 1–7 RIVALEN　 /　 OFFLINE')+'</small>')
  let v=document.getElementById?.('skyline')?.getContext('2d');if(!v)return
  v.imageSmoothingEnabled=false
  let h=v.createLinearGradient(0,0,0,106);h.addColorStop(0,'#2e4162');h.addColorStop(.64,'#ee9457');h.addColorStop(1,'#ffd688');v.fillStyle=h;v.fillRect(0,0,344,106)
@@ -1037,11 +1143,11 @@ function titleScreen(){
 function lobby(n=count){
  count=n
  const choices=(arr,key,val)=>'<div class="pair">'+arr.map((label,j)=>btn(label,key+'='+j+';lobby(count)',val===j?'gold':'')).join('')+'</div>'
- show('<small>CROWNFALL　 /　 V2.0</small><h1>Nieuwe partij</h1>'+btn(nationNames[selectedNation]+' · '+D[37+selectedNation][0]+'<small>Kies je volk</small>','chooseNation()','gold')+(choice===1?'<p>Bruggenstrijd · Grensrivier</p>':btn('Wereldatlas · '+worlds[pickId]+'<small>'+climates[pickC]+' · '+sizes[pickS]+' · Wijzigen</small>','atlasMenu()'))+choices(games,'choice',choice)+'<p>'+rules[choice]+'</p><b>Tegenstanders</b><div class="numbers">'+Array.from({length:7},(_,i)=>btn(i+1,'lobby('+(i+1)+')',i+1===n?'gold':'')).join('')+'</div><small>'+lineup(selectedNation).slice(1,n+1).map(j=>nationNames[j]).join(' · ')+'</small><br><b>Moeilijkheid</b>'+choices(levels,'difficulty',difficulty)+'<p>'+['Meer tijd voor de eerste aanval.','Normaal aanvalstempo.','Rivalen vallen eerder en vaker aan.'][difficulty]+'</p>'+'<small>Alle volken starten met een stamhuis, vier dorpelingen, een verkenner, een prins en lege voorraden.</small>'+btn('Begin de strijd','beginMatch()','gold')+btn('Terug','titleScreen()'))
+ show('<small>CROWNFALL　 /　 V2.1</small><h1>Nieuwe partij</h1>'+btn(nationNames[selectedNation]+' · '+D[37+selectedNation][0]+'<small>Kies je volk</small>','chooseNation()','gold')+(choice===1?'<p>Bruggenstrijd · Grensrivier</p>':btn('Wereldatlas · '+worlds[pickId]+'<small>'+climates[pickC]+' · '+sizes[pickS]+' · Wijzigen</small>','atlasMenu()'))+btn('Zeegevaar · '+seas[riskPick],'riskPick=(riskPick+1)%3;lobby(count)')+(choice===0?btn('Verbonden tussen rivalen · '+(leaguePick?'aan':'uit'),'leaguePick=!leaguePick;lobby(count)'):'')+choices(games,'choice',choice)+'<p>'+rules[choice]+'</p><b>Tegenstanders</b><div class="numbers">'+Array.from({length:7},(_,i)=>btn(i+1,'lobby('+(i+1)+')',i+1===n?'gold':'')).join('')+'</div><small>'+lineup(selectedNation).slice(1,n+1).map(j=>nationNames[j]).join(' · ')+'</small><br><b>Moeilijkheid</b>'+choices(levels,'difficulty',difficulty)+'<p>'+['Meer tijd voor de eerste aanval.','Normaal aanvalstempo.','Rivalen vallen eerder en vaker aan.'][difficulty]+'</p>'+'<small>Alle volken starten met een stamhuis, vier dorpelingen, een verkenner, een prins en lege voorraden.</small>'+btn('Begin de strijd','beginMatch()','gold')+btn('Terug','titleScreen()'))
 }
 function beginMatch(){
  if(live&&!ended&&!confirm('Je lopende partij vervangen?'))return
- alignNations(selectedNation);level=difficulty;gameType=choice;world(choice===1?0:pickId,pickC,pickS);fresh();note(games[gameType]+' · '+levels[level])
+ risk=riskPick;leagues=leaguePick;alignNations(selectedNation);level=difficulty;gameType=choice;world(choice===1?0:pickId,pickC,pickS);fresh();note(games[gameType]+' · '+levels[level])
 }
 function report(){
  return '<div class="metrics">'+[['Speeltijd',clockText(t)],['Verkend',floor(seenCount/437.5)+'%'],['Soldaten getraind',score.trained],['Gebouwd',score.built],['Vijanden geveld',score.kills],['Soldaten verloren',score.lost]].map(([k,v])=>'<div><b>'+v+'</b><small>'+k+'</small></div>').join('')+'</div><p>Verzameld · '+score.stock.map((n,j)=>n+[' V',' H',' S'][j]).join(' · ')+'</p>'
@@ -1103,7 +1209,7 @@ function bridgeAI(i,u,b){
 }
 function storeGame(){
  if(!live&&!ended)return
- try{localStorage.crown05=JSON.stringify({atlasId,climate,scaleId,realm:nation(0),banners,A,F,wilds,t,ended,nodes,bases,X,Y,z,serial,explored:Array.from(explored).join(''),gameType,level,score,waveTime,control,historyLog,reason,pace});warning=''}catch{warning='Opslaan lukt niet in deze browser.'}
+ try{localStorage.crown05=JSON.stringify({risk,leagues,seaLog,flotsam,nextRaid,nextLeague,vesselId,atlasId,climate,scaleId,realm:nation(0),banners,A,F,wilds,t,ended,nodes,bases,X,Y,z,serial,explored:Array.from(explored).join(''),gameType,level,score,waveTime,control,historyLog,reason,pace});warning=''}catch{warning='Opslaan lukt niet in deze browser.'}
 }
 
 
@@ -1170,7 +1276,7 @@ add(i,0,x,y);add(i,18,x+64,y+30)
 
 for(let j=0;j<4;j++){let a=add(i,13,x-59+j*22,y+76);task(a,closest(nodes.filter(n=>n.r===[0,1,2,1][j]&&n.owner==null),a))}
 return {r:[0,0,0],tech:{},next:(250+i*12)*timeScale(),alive:true}})
-initRoyal();wildSetup();vision();home();closePanel();save()}
+initRoyal();wildSetup();newSea();vision();home();closePanel();save()}
 function home(){X=bases[0][0];Y=bases[0][1]+15;sel=[];mode=0;hud()}
 function save(){storeGame()}
 function price(k){return D[k].slice(1,4).map((v,j)=>v?v+[' V',' H',' S'][j]:'').filter(Boolean).join(' · ')}
@@ -1270,9 +1376,9 @@ const chunk=a=>clamp(floor(a.x/200),0,15)+16*clamp(floor(a.y/200),0,11)
 function tick(dt){
 researchTick(dt);regiment(dt)
 let prev=floor(t);t+=dt
-if(prev!==floor(t)){
+if(prev!==floor(t)){seaTick()
 borderTick();magicTick();wildTick();for(let i=1;i<F.length;i++){let f=F[i];if(f.alive&&f.peace&&f.peace<=t){f.peace=0;note('Bestand met '+names[i]+' afgelopen')}}
-F.forEach((f,i)=>{if(f.alive&&i&&floor(t)%4===i%4){ai(i);royalAI(i)}});objectives();if(ended)return
+F.forEach((f,i)=>{if(f.alive&&i&&floor(t)%4===i%4){ai(i);royalAI(i);answerCall(i)}});objectives();if(ended)return
 if(floor(t)%10===0)save()
 }
 if(t-lastVision>.14)vision()
@@ -1288,7 +1394,7 @@ if(ship(a)){
  if(a.goal&&sail(a,a.goal,dt)){a.goal=null;if(a.k===55&&a.beach)landTroops(a)}
  if(a.k===55)continue
  a.cd-=dt
- if(a.cd<=0){let e=closest(A.filter(b=>b.h>0&&hostile(a.i,b.i)&&dist(a,b)<=d[6]),a);if(e)attack(a,e,d)}
+ if(a.cd<=0){let e=closest(A.filter(b=>b.h>0&&(!a.pirate||ship(b))&&hostile(a.i,b.i)&&dist(a,b)<=d[6]),a);if(e)attack(a,e,a.pirate?[0,0,0,0,165,11,165,83]:d)}
  continue
 }
 if(!d[5])continue
@@ -1298,7 +1404,7 @@ let localUnits=neighbours[chunk(a)];if(!(a.moveOnly&&a.goal))for(let units of (d
  if(b.special===56&&!b.site&&regular(a)&&dist(a,b)<115)continue; if(a.k===49&&b.k>=8||a.k===47&&dragon(b))continue
  if((dragon(b)||ship(b))&&d[6]<60)continue
  if(a.i===8&&(b.k<8||dist(b,wilds[a.lair])>155||dist(a,wilds[a.lair])>157))continue
- if(b.i===8&&a.k>=8&&!a.goal&&dist(a,wilds[b.lair])>160)continue
+ if(b.i===8&&!b.pirate&&a.k>=8&&!a.goal&&dist(a,wilds[b.lair])>160)continue
 let r=dist(a,b)-(wall(b)?12:b.k<8?19:0)
 if(!(!atlasId&&d[6]<60&&(a.x-1500)*(b.x-1500)<0&&Math.abs(a.y-closestBridge(a.y))>23)&&r<best&&r<=(d[7]&&!a.hold?max(178,d[6]):d[6])){best=r;e=b}}
 if(!e&&a.i===8&&dist(a,wilds[a.lair])>45)a.goal={...wilds[a.lair]};if(e&&best<=d[6]){
@@ -1594,6 +1700,8 @@ if(atlasId&&unit&&!ship(a)&&!dragon(a)&&water(a)){for(let j=-2;j<=2;j++){c.fillS
  if(unit&&a.wins)for(let j=0;j<veteran(a);j++){c.fillStyle='#ffdf62';c.fillRect(j*5-6,-37,4,3)}
  if(k===55&&a.cargo?.length){c.fillStyle=ivory;c.fillRect(-16,9,4*a.cargo.length,3)}
  c.drawImage(img,-50,-91);if(a.hit>t)halo(0,-14,19,.55);if(!n&&!unit&&a.q.length){c.fillStyle=coal;c.fillRect(-21,14,42,5);c.fillStyle=ivory;c.fillRect(-20,15,40*a.train/duration(a.q[0]),3)}
+if(!n&&(a.k===0||kind===56||a.general||kind===50||k===25))badgeAt(i,k===25||a.general?-17:-6,k===25||a.general?-23:-16)
+if(a.escort){c.fillStyle=ivory;c.fillRect(-6,10,12,2)}
 if(n&&a.r===1&&climate===1){c.fillStyle='#f0fbff';for(let j=0;j<5;j++)c.fillRect(j*4-11,-38+Math.abs(2-j)*3,6,4)}
  if(k>=26&&k<=29)halo(9,-29,14,.62);if(kind===24){halo(0,-79,34,.76);halo(0,-20,22,.55)};if(kind===30)halo(0,-8,33,.62)
  if(k===25)halo(0,-29,F[i].rank===20?30:15,.47)
@@ -1633,7 +1741,7 @@ function draw(){
 c.setTransform(2*z,0,0,2*z,W-X*2*z,H-Y*2*z);c.fillStyle='#000';c.fillRect(X-W/z,Y-H/z,W*2/z,H*2/z);c.imageSmoothingEnabled=false;c.drawImage(land,0,0)
 boundaries()
 if(mode===50&&atlasId){c.fillStyle="#a5ffae80";for(let p of coasts)c.fillRect(p.x-10,p.y-10,20,20)}else if(mode===50){for(let x of [1425,1575]){c.fillStyle="#a5ffae70";c.fillRect(x-9,0,18,2100)}}else if(mode)for(let a of own(0))if(a.k<8&&!a.site&&!wall(a))dot(c,a.x,a.y,250,250,'#fff9a51c')
- drawWild()
+ drawWild();drawBooty()
 let view=A.filter(visible).concat(nodes).filter(a=>(a.r==null||explored[cell(a)])&&Math.abs(X-a.x)<W/2/z+70&&Math.abs(Y-a.y)<H/2/z+115).sort((a,b)=>(dragon(a)?1:0)-(dragon(b)?1:0)||a.y-b.y);for(let a of view)shadowHD(a);for(let a of view)renderHD(a);lightHD();c.imageSmoothingEnabled=true
 if(marker&&t-marker.t<.8){c.strokeStyle='#fff9ab';c.lineWidth=2/z;c.beginPath();c.arc(marker.x,marker.y,10+(t-marker.t)*21,0,TAU);c.stroke()}
 if(box){c.save();c.setTransform(2,0,0,2,0,0);c.fillStyle='#fffb9740';c.strokeStyle='#ffefa3';c.fillRect(...box);c.strokeRect(...box);c.restore()}
@@ -1661,7 +1769,7 @@ function show(s){panel.innerHTML='<article>'+s+'</article>'}
 
 
 
-function help(){show('<h1>Veldgids</h1><p>2.0 · Tik op je stamhuis en kies Rijk voor je burcht en dorpen. Drie soldaten veroveren een onbewaakt dorp in tien seconden. Schildwachten naast elkaar weren extra pijlen. Laat lansruiters van ver aanvallen voor een charge.</p><p>Bouw bij de haven een landingsschip. Zet soldaten op de oever en kies Inschepen. Selecteer daarna het schip en tik op de kust aan de overkant.</p><p>Tik op Diplomatie om een geschenk te geven. Een bestand kost 20 vertrouwen en duurt drie minuten. Daarna is de oorlog automatisch hervat. Met een bondgenoot deel je zicht en poorten. Handel tijdens de vrede met een ruil van 40 voor 40.</p><p>Verken de rivier in het midden. Kies Haven en tik op de groene oeverstrook, weg van bruggen. De bouwers lopen er zelf heen. Tik op een haven voor de werf of op Vloot om schepen te selecteren. Oorlogsschepen vuren automatisch. Tik langs het water om te varen.</p><p>Kies bij een nieuwe partij een volk. De kazerne traint je unieke eenheid. Bouw een belegeringswerf voor stormrammen, katapulten, ballista’s en trebuchets. Bescherm ze met een voorhoede. Een trebuchet valt alleen gebouwen aan.</p><p>Maak een selectie en tik op Groepen om maximaal drie groepen op te slaan. Je kunt ook op rol selecteren. Hutten en kastelen verhogen de limiet tot 80.</p><p>Oranje stippen zijn kampen en roze stippen zijn nesten. Versla de bewakers en breng een strijder binnen 70 stappen voor buit of een ei. Ook rivalen kunnen de buit meenemen.</p><p>Bouw een drakenverblijf en tik op Draken. Broeden duurt 25 seconden. Voer het jong drie keer met 15 seconden ertussen. Volwassen draken gebruiken hun kracht automatisch om de 10 seconden. Boogschutters, kruisboogschutters en torens zijn sterk tegen draken.</p><p>Tik op de kroon om je prins te selecteren of een kracht te gebruiken. Vecht mee en blijf binnen 260 stappen van verslagen vijanden voor XP. Op niveau 5 krijg je een paard en op niveau 20 de kroon. Een gevallen held kun je na 30 seconden terugroepen.</p><p>Bouw een magiërstoren voor 2 mana per seconde tot maximaal 100. Elke magiër gebruikt dezelfde voorraad en heeft 12 seconden hersteltijd. Kies Handmatig en tik op de spreuk, daarna op een zichtbare plek in de cirkel. Spreuken treffen alleen eenheden.</p><p>Je begint zonder voorraad. Vier dorpelingen verzamelen direct voedsel, hout en steen. Bouw een houtkamp en een hut. Onderzoek via je stamhuis of de knop onder de minikaart. Elk project kost tijd en grondstoffen. Bij verlies van het vereiste gebouw pauzeert het onderzoek tot de herbouw.</p><p>Tik onder de minikaart voor ½× tot 2× snelheid. De pauzeknop toont doelen en statistieken. In Bruggenstrijd geven de drie stippen op de minikaart de doelen aan. Houd soldaten binnen de cirkels. In Vesting krijg je 15 minuten lang aanvalsgolven.</p><p>Kies een muur en tik twee keer op de kaart voor een horizontale of verticale rij. Groen is vrij. Bevestig de kosten en je bouwers gaan aan de slag. Selecteer een voltooid muurdeel om het in een eigen poort te veranderen. Een vijand moet omlopen of een gat slaan. Bastions en kastelen vuren automatisch.</p><p>Kies een kazerne of schietbaan en tik op Trainen. Tik op een naam in de wachtrij om de kosten terug te krijgen. Via Verzamelpunt stuur je nieuwe soldaten automatisch op pad.</p><p>Kies Leger → Bevelen voor een formatie en gedrag. Tik daarna op de bestemming. Schildwachten gaan voorop. Speervechters doen dubbele schade aan verkenners en slingeraars zijn sterk tegen boogschutters en kruisbogen.</p><p>Zwart terrein is onbekend. Stuur soldaten op pad. Verkend terrein blijft donker zichtbaar, vijanden zie je alleen binnen je zicht.</p><p>Kies tot drie werkers of laat de dichtstbijzijnde bouwen. Tik op een bouwplaats voor extra hulp. Tik boven op Inwoners voor de taakverdeling. Een molen versnelt de oogst, op de markt ruil je voorraden.</p><p>Tik op een dorpeling en daarna op een boom, bessenstruik, akker of rots. Hij levert maximaal 12 stuks per reis af, of 16 met draagmanden en zoekt een nieuwe bron als de oude op is. Houtkampen en groeves verkorten de terugweg. Akkers blijven voedsel leveren zolang je er werkt.</p><p>Tik op het stamhuis om dorpelingen te trainen. Hutten geven meer ruimte. Bouw een kazerne of schietbaan voor soldaten. Kosten staan in voedsel (V), hout (H) en steen (S).</p><p>Sleep om te kijken en zoom met twee vingers. Houd even vast en sleep een kader om een groep te kiezen. Bij een gemengde groep krijgen soldaten voorrang. Dubbeltik voor alle zichtbare eenheden van één type.</p><p>Kies Leger en tik op de minikaart om te kijken. Tik op het terrein om op te rukken. Bewaak je stamhuis en vernietig alle andere.</p>'+btn('Terug','titleScreen()'))}
+function help(){show('<h1>Veldgids</h1><p>Open Vloot voor het logboek. Kapers jagen op schepen. Stuur oorlogsschepen mee via Escorte. Open Rijk bij je stamhuis voor je wapenschild. In Verovering kunnen rivalen elkaar 150 seconden helpen. Bekijk hun verbonden via Diplomatie.</p><p>2.0 · Tik op je stamhuis en kies Rijk voor je burcht en dorpen. Drie soldaten veroveren een onbewaakt dorp in tien seconden. Schildwachten naast elkaar weren extra pijlen. Laat lansruiters van ver aanvallen voor een charge.</p><p>Bouw bij de haven een landingsschip. Zet soldaten op de oever en kies Inschepen. Selecteer daarna het schip en tik op de kust aan de overkant.</p><p>Tik op Diplomatie om een geschenk te geven. Een bestand kost 20 vertrouwen en duurt drie minuten. Daarna is de oorlog automatisch hervat. Met een bondgenoot deel je zicht en poorten. Handel tijdens de vrede met een ruil van 40 voor 40.</p><p>Verken de rivier in het midden. Kies Haven en tik op de groene oeverstrook, weg van bruggen. De bouwers lopen er zelf heen. Tik op een haven voor de werf of op Vloot om schepen te selecteren. Oorlogsschepen vuren automatisch. Tik langs het water om te varen.</p><p>Kies bij een nieuwe partij een volk. De kazerne traint je unieke eenheid. Bouw een belegeringswerf voor stormrammen, katapulten, ballista’s en trebuchets. Bescherm ze met een voorhoede. Een trebuchet valt alleen gebouwen aan.</p><p>Maak een selectie en tik op Groepen om maximaal drie groepen op te slaan. Je kunt ook op rol selecteren. Hutten en kastelen verhogen de limiet tot 80.</p><p>Oranje stippen zijn kampen en roze stippen zijn nesten. Versla de bewakers en breng een strijder binnen 70 stappen voor buit of een ei. Ook rivalen kunnen de buit meenemen.</p><p>Bouw een drakenverblijf en tik op Draken. Broeden duurt 25 seconden. Voer het jong drie keer met 15 seconden ertussen. Volwassen draken gebruiken hun kracht automatisch om de 10 seconden. Boogschutters, kruisboogschutters en torens zijn sterk tegen draken.</p><p>Tik op de kroon om je prins te selecteren of een kracht te gebruiken. Vecht mee en blijf binnen 260 stappen van verslagen vijanden voor XP. Op niveau 5 krijg je een paard en op niveau 20 de kroon. Een gevallen held kun je na 30 seconden terugroepen.</p><p>Bouw een magiërstoren voor 2 mana per seconde tot maximaal 100. Elke magiër gebruikt dezelfde voorraad en heeft 12 seconden hersteltijd. Kies Handmatig en tik op de spreuk, daarna op een zichtbare plek in de cirkel. Spreuken treffen alleen eenheden.</p><p>Je begint zonder voorraad. Vier dorpelingen verzamelen direct voedsel, hout en steen. Bouw een houtkamp en een hut. Onderzoek via je stamhuis of de knop onder de minikaart. Elk project kost tijd en grondstoffen. Bij verlies van het vereiste gebouw pauzeert het onderzoek tot de herbouw.</p><p>Tik onder de minikaart voor ½× tot 2× snelheid. De pauzeknop toont doelen en statistieken. In Bruggenstrijd geven de drie stippen op de minikaart de doelen aan. Houd soldaten binnen de cirkels. In Vesting krijg je 15 minuten lang aanvalsgolven.</p><p>Kies een muur en tik twee keer op de kaart voor een horizontale of verticale rij. Groen is vrij. Bevestig de kosten en je bouwers gaan aan de slag. Selecteer een voltooid muurdeel om het in een eigen poort te veranderen. Een vijand moet omlopen of een gat slaan. Bastions en kastelen vuren automatisch.</p><p>Kies een kazerne of schietbaan en tik op Trainen. Tik op een naam in de wachtrij om de kosten terug te krijgen. Via Verzamelpunt stuur je nieuwe soldaten automatisch op pad.</p><p>Kies Leger → Bevelen voor een formatie en gedrag. Tik daarna op de bestemming. Schildwachten gaan voorop. Speervechters doen dubbele schade aan verkenners en slingeraars zijn sterk tegen boogschutters en kruisbogen.</p><p>Zwart terrein is onbekend. Stuur soldaten op pad. Verkend terrein blijft donker zichtbaar, vijanden zie je alleen binnen je zicht.</p><p>Kies tot drie werkers of laat de dichtstbijzijnde bouwen. Tik op een bouwplaats voor extra hulp. Tik boven op Inwoners voor de taakverdeling. Een molen versnelt de oogst, op de markt ruil je voorraden.</p><p>Tik op een dorpeling en daarna op een boom, bessenstruik, akker of rots. Hij levert maximaal 12 stuks per reis af, of 16 met draagmanden en zoekt een nieuwe bron als de oude op is. Houtkampen en groeves verkorten de terugweg. Akkers blijven voedsel leveren zolang je er werkt.</p><p>Tik op het stamhuis om dorpelingen te trainen. Hutten geven meer ruimte. Bouw een kazerne of schietbaan voor soldaten. Kosten staan in voedsel (V), hout (H) en steen (S).</p><p>Sleep om te kijken en zoom met twee vingers. Houd even vast en sleep een kader om een groep te kiezen. Bij een gemengde groep krijgen soldaten voorrang. Dubbeltik voor alle zichtbare eenheden van één type.</p><p>Kies Leger en tik op de minikaart om te kijken. Tik op het terrein om op te rukken. Bewaak je stamhuis en vernietig alle andere.</p>'+btn('Terug','titleScreen()'))}
 
 
 
@@ -1683,7 +1791,7 @@ let a=sel[0],s=''+names[0]+' · '+(F.filter(f=>f.alive).length-1)+' rivalen · '
 if(rally&&sel.includes(rally)){s='Tik op het verzamelpunt';b=btn('Annuleren','rally=null;hud()')+btn('Punt wissen','rally.rally=null;rally=null;hud()')}else if(mode){s=D[mode][0]+' · tik op een vrije plek';b=btn('Annuleren','mode=0;hud()')}
 if(mode===50)s='Tik op een verkende oever, weg van bruggen'
 if(mode===19||mode===20){s=!originWall?'Tik op het begin van de muur':!planWall.length?'Tik op het eindpunt':planWall.length+' stukken · '+(mode===19?8*planWall.length+' hout':12*planWall.length+' steen');b=btn('Stop','mode=0;clearPlan();hud()')+(originWall?btn('Opnieuw','clearPlan();hud()'):'')+(planWall.length?btn('Bouwen','confirmWall()','gold'):'')}
-else if(a){s=sel.length>1?sel.length+' strijders · tik op een doel':(a.keep?'Koningsburcht':a.boss?'Zonnetitaan':D[a.special||a.k][0])+' · '+a.h+' / '+maxLife(a)
+else if(a){s=sel.length>1?sel.length+' strijders · tik op een doel':(a.pirate?'Kaper':a.keep?'Koningsburcht':a.boss?'Zonnetitaan':D[a.special||a.k][0])+' · '+a.h+' / '+maxLife(a)
 b=btn('×','sel=[];hud()')
 if(!a.i&&a.site){s=D[a.special||a.k][0]+' · '+floor(a.done*100)+'% · '+own(0).filter(w=>w.building===a.site).length+' bouwers';b+=btn('Extra bouwer','assist()','gold')}
 else if(!a.i&&wall(a)&&a.special!==21)b+=btn('Poort · 35 H + 20 S','gate()','gold')
@@ -1691,7 +1799,7 @@ else if(!a.i&&a.special===15)b+=btn('Handelen','market()','gold')
 else if(!a.i&&a.special===50){s='Haven · '+a.q.length+'/6'+(a.q.length?' · '+D[a.q[0]][0]+' '+Math.ceil(duration(a.q[0])-a.train)+' s':'');b+=btn('Scheepswerf','school()','gold')+btn('Vloot','fleetMenu()')}
 else if(!a.i&&a.k===55){s='Landingsschip · '+shipStatus(a);b+=btn('Inschepen','deck()','gold')+btn('Landen','landTroops(sel[0]);hud()')+btn('Vloot','fleetMenu()')}
 else if(!a.i&&a.special===56){b+=btn('Koninkrijk','realmMenu()')+btn('Dorpeling · 40 V','train(sel[0],13);hud()')+btn('Bouwen','build()')}
-else if(!a.i&&ship(a)){s=sel.length>1?sel.length+' oorlogsschepen':D[a.k][0]+' · '+shipStatus(a)+' · '+a.h+' HP';b+=btn('Vloot','fleetMenu()')+btn('Oorlogsvloot','warFleet()');if(a.k===52||a.k===53)b+=btn('Halt','sel.forEach(u=>u.goal=null)')}
+else if(!a.i&&ship(a)){s=sel.length>1?sel.length+' oorlogsschepen':D[a.k][0]+' · '+shipStatus(a)+' · '+a.h+' HP';b+=btn('Vloot','fleetMenu()')+btn('Oorlogsvloot','warFleet()');if(a.k===52||a.k===53)b+=(sel.length===1?btn('Escorte','escortMenu()','gold'):'')+btn('Halt','sel.forEach(u=>{u.goal=null;u.escort=0})')}
 else if(!a.i&&a.special===30){s=a.egg==null?'Drakenverblijf':species[a.egg]+' · '+Math.ceil(a.hatch-t)+' s';b+=btn('Draken','dragonPanel()','gold')}
 else if(dragon(a)&&sel.length===1){s=species[a.breed]+' · '+(a.k===35?'Jong '+a.fed+'/3':powers[a.breed])+' · '+a.h+' HP';if(!a.i)b+=btn('Draken','dragonPanel()','gold')+btn('Bevelen','tactics()')+btn('Halt','halt()')}
 
@@ -1725,7 +1833,7 @@ if(mode){
 else{let target=A.filter(visible).map(a=>[a,hypot(p.x-a.x,p.y-a.y+(dragon(a)?35:wall(a)?6:a.k<8?14:10))]).filter(([a,r])=>r<max(17/z,a.k<8?32:15)).sort((a,b)=>a[1]-b[1])[0]?.[0]
 if(sel.length&&!sel[0].i&&ship(sel[0])){
  if(sel[0].k===51||sel[0].k===54){sel=[];hud();return note('Dit schip vaart zelfstandig')}
- sel.forEach(a=>seaOrder(a,p));marker={...p,t};sel=[];hud();return}
+ sel.forEach(a=>{a.escort=0;seaOrder(a,p)});marker={...p,t};sel=[];hud();return}
 let n=closest(nodes.filter(n=>n.left&&lit(n)&&(n.owner==null||n.owner===0)),{x:p.x,y:p.y+12})
 if(!target&&!sel.length){let s=wilds.find(q=>lit(q)&&dist(q,p)<38);if(s){note(denName(s)+(s.cleared?' · leeg':' · '+guardCount(s)+' bewakers'));return}}
 
@@ -1792,7 +1900,7 @@ map.onclick=e=>{X=e.offsetX/map.clientWidth*MW;Y=e.offsetY/map.clientHeight*MH}
 let old
 try{old=JSON.parse(localStorage.crown05)}catch{}
 if(old){historyLog=old.historyLog||[]}
-if(old&&!old.ended){world(old.atlasId,old.climate,old.scaleId);pickId=atlasId;pickC=climate;pickS=scaleId;selectedNation=old.realm??0;alignNations(selectedNation);banners=old.banners||[null,null,null];live=true;({A,F,t,nodes,bases,X,Y,z,serial}=old);gameType=choice=old.gameType||0;level=difficulty=old.level??1;score=old.score||recordStats();waveTime=old.waveTime||135;control=old.control||control;pace=old.pace||1;explored=Uint8Array.from(old.explored,Number);seenCount=explored.reduce((a,b)=>a+b,0);fortified=A.some(a=>wall(a)&&!a.site);count=F.length-1;initRoyal();wildSetup(old.wilds);vision();hud()}else {world();fresh(true)}
+if(old&&!old.ended){world(old.atlasId,old.climate,old.scaleId);riskPick=risk=old.risk??1;leaguePick=leagues=old.leagues??true;seaLog=old.seaLog||[];flotsam=old.flotsam||[];nextRaid=old.nextRaid??old.t+100;nextLeague=old.nextLeague??old.t+145;vesselId=old.vesselId||0;pickId=atlasId;pickC=climate;pickS=scaleId;selectedNation=old.realm??0;alignNations(selectedNation);banners=old.banners||[null,null,null];live=true;({A,F,t,nodes,bases,X,Y,z,serial}=old);gameType=choice=old.gameType||0;level=difficulty=old.level??1;score=old.score||recordStats();waveTime=old.waveTime||135;control=old.control||control;pace=old.pace||1;explored=Uint8Array.from(old.explored,Number);seenCount=explored.reduce((a,b)=>a+b,0);fortified=A.some(a=>wall(a)&&!a.site);count=F.length-1;initRoyal();wildSetup(old.wilds);vision();hud()}else {world();fresh(true)}
 pop.onclick=economy
 onpagehide=save;document.onvisibilitychange=()=>{if(document.hidden){save();fingers.clear();canTap=false;pinching=false;clearTimeout(hold);box=null;if(!panel.innerHTML)menu()}}
 titleScreen()
